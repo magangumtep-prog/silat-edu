@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silat Edu – Portal Guru PJOK</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f8fafc;color:#0f172a}
+.card{background:#fff;border:1.5px solid #e2e8f0;box-shadow:0 4px 14px rgba(15,23,42,.03);border-radius:1.25rem}
+.btn{transition:transform .12s}.btn:active{transform:scale(.96)}
+.m{position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:60;display:none;align-items:center;justify-content:center;padding:1rem}.m.on{display:flex}
+.tab{background:#1e293b;color:#c7d2fe}.tab.on{background:#4f46e5;color:#fff}
+@keyframes fl{0%{background:#fde68a}100%{background:transparent}}.flash{animation:fl 1.1s ease-out;border-radius:6px}
+#tourBack{position:fixed;inset:0;z-index:90;display:none}
+#tourHl{position:fixed;z-index:91;display:none;border-radius:14px;box-shadow:0 0 0 9999px rgba(15,23,42,.68);outline:3px solid #fbbf24;pointer-events:none;transition:all .25s ease}
+#tourBox{position:fixed;z-index:92;display:none;background:#fff;border:3px solid #4f46e5;border-radius:16px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#tourArr{position:absolute;width:16px;height:16px;background:#fff;border:3px solid #4f46e5;transform:rotate(45deg)}
+.pulse-ring{animation:pr 1.4s infinite}@keyframes pr{0%{box-shadow:0 0 0 0 rgba(251,191,36,.8)}100%{box-shadow:0 0 0 12px rgba(251,191,36,0)}}
+@media print{header,#bar,.noprint{display:none!important}}
+</style></head>
+<body class="min-h-screen flex flex-col">
+<header class="bg-indigo-900 text-white sticky top-0 z-40 shadow-md">
+ <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-2">
+  <div class="flex items-center gap-3"><div class="w-10 h-10 bg-indigo-500/30 text-amber-300 rounded-xl flex items-center justify-center text-xl border border-indigo-400/40"><i class="fa-solid fa-chalkboard-user"></i></div>
+   <div><h1 class="font-extrabold text-lg flex items-center gap-2">SILAT EDU <span class="text-[10px] bg-amber-400 text-slate-900 font-extrabold px-2 py-0.5 rounded-md">PORTAL GURU</span></h1><p id="status" class="text-[11px] text-indigo-200 font-semibold">Menyiapkan data...</p></div></div>
+  <div class="flex items-center gap-2 text-xs font-extrabold">
+   <button onclick="load(true)" id="bRefresh" class="btn bg-indigo-600 hover:bg-indigo-500 px-3 py-2 rounded-xl flex items-center gap-1.5"><i id="iRefresh" class="fa-solid fa-rotate"></i><span class="hidden sm:inline">Muat Ulang</span></button>
+   <button onclick="tourStart()" id="bTour" class="btn bg-amber-400 text-slate-900 px-3 py-2 rounded-xl flex items-center gap-1.5 pulse-ring"><i class="fa-solid fa-circle-question"></i><span class="hidden sm:inline">Tutorial</span></button>
+   <a id="lSheet" target="_blank" rel="noopener" class="hidden sm:flex btn bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-xl items-center gap-1.5"><i class="fa-solid fa-file-excel text-amber-300"></i>Google Sheets</a>
+  </div></div>
+ <div class="bg-indigo-800 px-4 py-2 border-t border-indigo-700"><div id="klsRow" class="max-w-7xl mx-auto flex flex-wrap items-center gap-2 text-xs font-extrabold text-white">
+  <span class="text-indigo-200 uppercase text-[10px]">Tampilkan kelas:</span>
+  <button id="k5A" onclick="setKelas('5A')" class="btn px-3 py-1.5 rounded-xl border-2 border-amber-300">Kelas 5A</button>
+  <button id="k5B" onclick="setKelas('5B')" class="btn px-3 py-1.5 rounded-xl border-2 border-amber-300">Kelas 5B</button>
+  <span id="kNote" class="text-[11px] text-indigo-100 font-bold"></span></div></div>
+ <div id="bar" class="bg-indigo-950 px-4 py-2"><div class="max-w-7xl mx-auto flex gap-2 overflow-x-auto" id="tabs"></div></div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-6 flex-grow w-full">
+ <div id="err" class="hidden card p-4 border-red-300 bg-red-50 text-red-800 text-xs font-bold"></div>
+ <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <div class="card p-4 flex items-center gap-3"><div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div><div><span class="text-[11px] font-extrabold text-slate-400 uppercase block">Total Sesi Praktik</span><span id="sTotal" class="text-xl font-extrabold">-</span><span id="sTotalSub" class="text-[10px] font-bold text-emerald-600 block"></span></div></div>
+  <div class="card p-4 flex items-center gap-3"><div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-chart-line"></i></div><div><span class="text-[11px] font-extrabold text-slate-400 uppercase block">Rata-Rata Nilai Praktik</span><span id="sAvg" class="text-xl font-extrabold">-</span><span class="text-[10px] font-bold text-emerald-600 block">Nilai terbaik tiap siswa per gerakan</span></div></div>
+  <div class="card p-4 flex items-center gap-3"><div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div><div><span class="text-[11px] font-extrabold text-slate-400 uppercase block">Gerakan Paling Sulit</span><span id="sHard" class="text-sm font-extrabold">-</span><span id="sHardSub" class="text-[10px] font-bold text-amber-600 block"></span></div></div>
+  <button onclick="openRemedi()" class="card p-4 flex items-center gap-3 text-left w-full hover:border-red-400 hover:shadow-md"><div class="w-12 h-12 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-user-xmark"></i></div><div><span class="text-[11px] font-extrabold text-slate-400 uppercase block">Siswa Perlu Remedi <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-red-500"></i></span><span id="sRem" class="text-xl font-extrabold">-</span><span class="text-[10px] font-bold text-red-500 block">Nilai di bawah 66 (klik rincian)</span></div></button>
+ </div>
+
+ <!-- TAB 1 -->
+ <div id="t1" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <div class="lg:col-span-8 card p-5 space-y-4">
+   <div class="flex flex-col sm:flex-row justify-between sm:items-center border-b border-slate-100 pb-3 gap-2"><div><h3 class="font-extrabold text-sm"><i class="fa-solid fa-chart-column text-indigo-600"></i> Capaian KKTP per Gerakan</h3><p class="text-[11px] text-slate-500 font-medium">Jumlah siswa pada tiap kategori (nilai terbaik)</p></div>
+    <select id="fPert" onchange="renderChart()" class="bg-indigo-50 border-2 border-indigo-200 font-extrabold text-xs text-indigo-700 rounded-xl px-3 py-1.5 outline-none"><option value="0">Semua Pertemuan</option><option value="1">Pertemuan 1</option><option value="2">Pertemuan 2</option></select></div>
+   <div class="h-64 relative"><canvas id="chart"></canvas></div></div>
+  <div class="lg:col-span-4 card p-5 space-y-3"><div class="border-b border-slate-100 pb-3"><h3 class="font-extrabold text-sm"><i class="fa-solid fa-bullseye text-indigo-600"></i> Ringkasan Ketuntasan</h3><p class="text-[10px] font-bold text-slate-400">Klik kategori untuk melihat nama siswa</p></div><div id="cats" class="space-y-2.5"></div></div>
+ </div>
+
+ <!-- TAB 2 -->
+ <div id="t2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <div class="lg:col-span-6 card p-5 space-y-4"><div class="border-b border-slate-100 pb-3 flex justify-between items-start gap-2"><div><h3 class="font-extrabold text-sm"><i class="fa-solid fa-chart-line text-emerald-600"></i> Partisipasi <span class="kNm">Kelas</span></h3><p class="text-[11px] text-slate-500 font-medium">Siswa yang sudah mengumpulkan praktik</p></div></div><div id="part" class="space-y-4"></div></div>
+  <div class="lg:col-span-6 card p-5 space-y-3"><div class="border-b border-slate-100 pb-3 space-y-2"><div class="flex justify-between items-start gap-2"><div><h3 class="font-extrabold text-sm"><i class="fa-solid fa-user-clock text-slate-500"></i> Status Akses Siswa per Pertemuan</h3><p class="text-[11px] text-slate-500 font-medium"><span class="kN">28</span> siswa berdasarkan nomor absen (nama panggilan dari data siswa)</p></div><span id="nonCnt" class="text-xs font-extrabold bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full whitespace-nowrap">-</span></div>
+ <select id="fNon" onchange="renderNon()" class="bg-slate-50 border border-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none w-full"><option value="">Semua siswa</option><option value="1">Belum akses Pertemuan 1</option><option value="2">Belum akses Pertemuan 2</option><option value="all">Belum akses sama sekali</option></select>
+ <p class="text-[10px] font-bold text-slate-500">✅ Selesai = praktik 2 gerakan • 🔶 Sebagian = kuis atau 1 gerakan • ⬜ Belum = belum ada data</p></div><div id="non" class="overflow-y-auto max-h-96 rounded-xl border border-slate-200"></div></div>
+ </div>
+
+ <!-- TAB 3 -->
+ <div id="t3" class="hidden card p-5 space-y-4">
+  <div class="flex flex-col lg:flex-row justify-between lg:items-center gap-3 border-b border-slate-100 pb-4"><div><h3 class="font-extrabold text-base"><i class="fa-solid fa-database text-indigo-600"></i> Database Praktik Siswa</h3><p class="text-xs text-slate-500 font-medium">Semua percobaan, dari data Google Sheets</p></div>
+   <div class="flex flex-wrap items-center gap-2"><input id="q" oninput="renderTable()" placeholder="Cari nama siswa..." class="bg-slate-50 border border-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none w-full sm:w-52 focus:border-indigo-500">
+    <select id="fG" onchange="renderTable()" class="bg-slate-50 border border-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none"></select>
+    <select id="fK" onchange="renderTable()" class="bg-slate-50 border border-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none"><option value="">Semua Kategori</option><option>Sangat Baik</option><option>Tuntas</option><option>Hampir Tuntas</option><option>Perlu Bimbingan</option></select>
+    <button onclick="csv('praktik')" class="btn bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl"><i class="fa-solid fa-download"></i> CSV</button></div></div>
+  <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs"><thead class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px]"><tr><th class="p-3">No</th><th class="p-3">Panggilan</th><th class="p-3">Absen</th><th class="p-3">Gerakan</th><th class="p-3 text-center">Percobaan</th><th class="p-3 text-center">Nilai</th><th class="p-3 text-center">Kategori</th><th class="p-3">Tindak Lanjut</th><th class="p-3">Waktu</th><th class="p-3 text-center">Aksi</th></tr></thead><tbody id="tb" class="divide-y divide-slate-200 font-semibold bg-white"></tbody></table></div></div>
+
+ <!-- TAB 4 -->
+ <div id="t4" class="hidden card p-5 space-y-4">
+  <div class="flex justify-between items-center border-b border-slate-100 pb-3 gap-2"><div><h3 class="font-extrabold text-sm"><i class="fa-solid fa-stethoscope text-red-600"></i> Diagnostik Kesalahan Gerak</h3><p class="text-[11px] text-slate-500 font-medium">Dihitung otomatis dari rincian penilaian tiap percobaan siswa</p></div><button onclick="load(true)" class="btn bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold px-3 py-1.5 rounded-xl text-xs"><i class="fa-solid fa-rotate"></i> Refresh Data</button></div>
+  <div id="diagTop" class="space-y-2"></div>
+  <div id="diag" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  <div class="bg-blue-50 p-3.5 rounded-2xl border border-blue-200 flex items-center gap-3"><span class="text-2xl">🔒</span><p class="text-xs font-bold text-blue-900"><b>Privasi:</b> pengenalan gerakan berjalan di perangkat siswa. Rekaman kamera tidak dikirim ke server. Yang tersimpan hanya nilai dan rincian penilaian.</p></div></div>
+
+ <!-- TAB 5 -->
+ <div id="t5" class="hidden space-y-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="kSum"></div>
+  <div class="card p-5 space-y-4"><div class="flex justify-between items-center border-b border-slate-100 pb-3"><h3 class="font-extrabold text-sm"><i class="fa-solid fa-circle-question text-indigo-600"></i> Hasil Kuis Siswa</h3><button onclick="csv('kuis')" class="btn bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl"><i class="fa-solid fa-download"></i> CSV</button></div>
+   <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs"><thead class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px]"><tr><th class="p-3">No</th><th class="p-3">Panggilan</th><th class="p-3">Absen</th><th class="p-3">Pertemuan</th><th class="p-3 text-center">Percobaan</th><th class="p-3 text-center">Benar</th><th class="p-3 text-center">Nilai</th><th class="p-3 text-center">Kategori</th><th class="p-3">Waktu</th></tr></thead><tbody id="kb" class="divide-y divide-slate-200 font-semibold bg-white"></tbody></table></div></div></div>
+
+ <!-- TAB 6 -->
+ <div id="t6" class="hidden space-y-4">
+  <div class="card p-4"><h3 class="font-extrabold text-sm"><i class="fa-solid fa-scale-balanced text-indigo-600"></i> Perbandingan Kelas 5A dan Kelas 5B</h3><p class="text-[12px] text-slate-600 font-semibold leading-relaxed">Di sini hasil kedua kelas ditaruh berdampingan. Untuk setiap siswa hanya dipakai satu nilai: nilai yang paling tinggi dari semua percobaannya.</p></div>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4"><div class="lg:col-span-7 card p-5 space-y-3"><h3 class="font-extrabold text-sm"><i class="fa-solid fa-chart-column text-indigo-600"></i> Rata-rata nilai praktik per gerakan</h3><div class="h-64 relative"><canvas id="chartCmp"></canvas></div></div>
+  <div class="lg:col-span-5 card p-5 space-y-3"><h3 class="font-extrabold text-sm"><i class="fa-solid fa-table text-indigo-600"></i> Ringkasan angka</h3><div id="cmpTab" class="overflow-x-auto"></div></div></div>
+  <div class="card p-5 space-y-2"><h3 class="font-extrabold text-sm"><i class="fa-solid fa-flag-checkered text-indigo-600"></i> Kesimpulan</h3><div id="cmpConc" class="space-y-2"></div></div>
+ </div>
+</main>
+
+<!-- MODALS -->
+<div id="mCat" class="m"><div class="bg-white rounded-3xl p-6 max-w-xl w-full border-4 border-indigo-500 space-y-4 max-h-[85vh] overflow-y-auto"><div class="flex justify-between items-start border-b border-slate-100 pb-3"><div><h3 id="mCatT" class="text-base font-extrabold"></h3><p id="mCatS" class="text-xs font-bold text-slate-500"></p></div><button onclick="closeM('mCat')" class="text-slate-400 text-lg"><i class="fa-solid fa-xmark"></i></button></div><div id="mCatB" class="space-y-2"></div><button onclick="closeM('mCat')" class="btn w-full bg-slate-100 font-extrabold py-2.5 rounded-xl text-xs">Tutup</button></div></div>
+<div id="mDet" class="m"><div class="bg-white rounded-3xl p-6 max-w-md w-full border-4 border-indigo-500 space-y-3 max-h-[88vh] overflow-y-auto"><div class="flex justify-between items-start"><div><h3 id="dN" class="text-base font-extrabold"></h3><p id="dS" class="text-xs font-bold text-slate-500"></p></div><button onclick="closeM('mDet')" class="text-slate-400 text-lg"><i class="fa-solid fa-xmark"></i></button></div><div id="dB" class="space-y-2 text-xs font-bold"></div><button onclick="closeM('mDet')" class="btn w-full bg-slate-100 font-extrabold py-2.5 rounded-xl text-xs">Tutup</button></div></div>
+
+<div id="tourBack"></div><div id="tourHl"></div>
+<div id="tourBox" role="dialog" aria-live="polite"><span id="tourArr"></span>
+ <div class="flex items-start justify-between gap-2"><div><div id="tourStep" class="text-[10px] font-extrabold text-indigo-600 uppercase"></div><h3 id="tourT" class="text-sm font-extrabold text-slate-900"></h3></div>
+  <div class="flex gap-1 shrink-0"><button id="tourSnd" onclick="tourVoice()" title="Suara narasi" class="btn w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs"><i class="fa-solid fa-volume-xmark"></i></button><button onclick="tourEnd()" title="Tutup (Esc)" class="btn w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs"><i class="fa-solid fa-xmark"></i></button></div></div>
+ <p id="tourTx" class="text-xs font-semibold text-slate-700 leading-relaxed mt-1.5"></p>
+ <p id="tourTry" class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mt-2 hidden"></p>
+ <div id="tourDots" class="flex gap-1 mt-3 justify-center"></div>
+ <div class="flex gap-2 mt-3"><button id="tourPrev" onclick="tourGo(-1)" class="btn flex-1 bg-slate-100 text-slate-700 font-extrabold text-xs py-2 rounded-xl">Sebelumnya</button><button id="tourNext" onclick="tourGo(1)" class="btn flex-1 bg-indigo-600 text-white font-extrabold text-xs py-2 rounded-xl">Berikutnya</button></div></div>
+<script>
+const SHEETS_URL="https://script.google.com/macros/s/AKfycbxkjBCKbs3NvjVN5G3V9bU9sEnieHV_JRIah470oXCJpXklMQZDjvZYYhWn21ojo_Cqxw/exec";
+const SHEET_LINK="https://docs.google.com/spreadsheets/d/160P9rT3A6i7vd-5FslcAlaKkKHip_ekt2CW1j3JskpM/edit?usp=sharing";
+const GER=["Tendangan Depan","Pukulan Lurus","Tangkisan Atas","Elakan Samping"];
+const KATS=['Sangat Baik','Tuntas','Hampir Tuntas','Perlu Bimbingan'];
+const KC={'Sangat Baik':{box:'bg-emerald-50 border-emerald-400 text-emerald-900',chip:'bg-emerald-100 text-emerald-900 border-emerald-400',hex:'#16a34a',rg:'86–100'},'Tuntas':{box:'bg-blue-50 border-blue-400 text-blue-900',chip:'bg-blue-100 text-blue-900 border-blue-400',hex:'#2563eb',rg:'66–85'},'Hampir Tuntas':{box:'bg-yellow-50 border-yellow-500 text-yellow-900',chip:'bg-yellow-100 text-yellow-900 border-yellow-500',hex:'#eab308',rg:'41–65'},'Perlu Bimbingan':{box:'bg-red-50 border-red-400 text-red-900',chip:'bg-red-100 text-red-900 border-red-400',hex:'#dc2626',rg:'0–40'}};
+const TL={'Sangat Baik':'Pengayaan','Tuntas':'Tanpa remedial','Hampir Tuntas':'Remedial sebagian','Perlu Bimbingan':'Remedial seluruh bagian'};
+const INT={"Tendangan Depan":"Latih angkat lutut sambil berpegangan dinding, lalu dorong kaki lurus setinggi pinggang. Tekankan kaki tumpuan tetap kokoh.","Pukulan Lurus":"Latih berpasangan: satu siswa memegang telapak sebagai sasaran setinggi dada, siswa lain mendorong kepalan lurus dari pinggang tanpa menyentuh.","Tangkisan Atas":"Latih mulai dari kuda-kuda depan, lalu tarik satu lengan dari pinggang ke atas, miring di depan wajah. Ulangi pelan-pelan secara berpasangan.","Elakan Samping":"Latih geser berat badan ke satu kaki sambil menekuk lutut dan miringkan badan. Mulai pelan, lalu tambah kecepatan."};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)?0:n},katOf=n=>n>=86?KATS[0]:n>=66?KATS[1]:n>=41?KATS[2]:KATS[3];
+let PA=[],KA=[],P=[],K=[],chart=null,loading=false;
+const JML={'5A':28,'5B':28};   // jumlah siswa tiap kelas (ubah di sini bila berbeda)
+const KNAMA={'5A':'Kelas 5A','5B':'Kelas 5B'};
+let KLS=(()=>{try{const k=localStorage.getItem('silat_kelas');return k==='5B'?'5B':'5A'}catch(e){return '5A'}})();
+function tsOf(o,i){const m=String(o['Tanggal']||'').match(/(\d+)\D(\d+)\D(\d+)/),t=String(o['Jam']||'').match(/(\d+)\D(\d+)(?:\D(\d+))?/);return m?new Date(+m[3],+m[2]-1,+m[1],t?+t[1]:0,t?+t[2]:0,t&&t[3]?+t[3]:0).getTime():i}
+const base=(o,i)=>({i,ts:tsOf(o,i),tgl:o['Tanggal']||'',jam:o['Jam']||'',nama:o['Nama']||'',kelas:String(o['Kelas']||'').toUpperCase().replace(/[^A-Z0-9]/g,''),absen:String(o['No. Absen']||''),pert:+String(o['Pertemuan']||'').replace(/\D/g,'')||0,coba:num(o['Percobaan ke'])});
+const nP=(o,i)=>({...base(o,i),gerakan:o['Gerakan']||'',nilai:num(o['Nilai Praktik']),rincian:o['Rincian Penilaian Praktik']||''});
+const nK=(o,i)=>({...base(o,i),benar:num(o['Jumlah Benar']),soal:num(o['Jumlah Soal']),nilai:num(o['Nilai Kuis']),rincian:o['Rincian Jawaban']||''});
+const fx=o=>{const w=String(o['Waktu Pengerjaan']||'').trim().split(/\s+/);return{...o,'Tanggal':o['Tanggal']||w[0]||'','Jam':o['Jam']||w[1]||'','Nama':o['Nama']||o['Nama Panggilan']||'','Gerakan':o['Gerakan']||o['Praktik']||''}};
+const sid=r=>r.absen||r.nama.toLowerCase().trim(),wkt=r=>`${esc(r.tgl)} ${esc(r.jam)}`;
+function bests(pert=0){const m=new Map();P.forEach(r=>{if(pert&&r.pert!==pert)return;const k=sid(r)+'|'+r.gerakan,c=m.get(k);if(!c||r.nilai>c.nilai)m.set(k,r)});return[...m.values()]}
+function chip(k){return`<span class="font-extrabold px-2.5 py-1 rounded-full text-[10px] border ${KC[k].chip}">${k}</span>`}
+
+// ---- tab & modal ----
+const TABS=[['fa-chart-pie','Dashboard & Statistik'],['fa-chart-line','Keaktifan Kelas & Siswa Non-Aktif'],['fa-database','Database & Bukti Praktik'],['fa-triangle-exclamation','Diagnostik Kesalahan Gerak'],['fa-circle-question','Hasil Kuis'],['fa-scale-balanced','Perbandingan Kelas 5A & 5B']];
+$('tabs').innerHTML=TABS.map((t,i)=>`<button id="tb${i+1}" onclick="tab(${i+1})" class="tab px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 whitespace-nowrap"><i class="fa-solid ${t[0]}"></i>${t[1]}</button>`).join('');
+function tab(n){for(let i=1;i<=TABS.length;i++){$('tb'+i).classList.toggle('on',i===n);$('t'+i).classList.toggle('hidden',i!==n)}if(n===1&&chart)chart.resize();if(n===6)renderCmp()}
+const openM=id=>$(id).classList.add('on'),closeM=id=>$(id).classList.remove('on');
+
+// ---- ambil data ----
+function flash(m){['sTotal','sAvg','sHard','sHardSub','sRem'].forEach(id=>{const e=$(id);if(!e)return;e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')});
+ if(m&&document.body){const t=document.createElement('div');t.className='fixed bottom-5 right-5 bg-emerald-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xl z-[70]';t.innerHTML='<i class="fa-solid fa-circle-check"></i> Data diperbarui';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}}
+async function load(manual){if(loading)return;loading=true;$('iRefresh').classList.add('fa-spin');$('status').innerText='Mengambil data dari Google Sheets...';$('err').classList.add('hidden');
+ try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000),r=await fetch(`${SHEETS_URL}?action=data&t=${Date.now()}`,{signal:ac.signal}),j=await r.json();clearTimeout(to);
+  if(!j.ok)throw new Error(j.error||'Gagal membaca data');if(!Array.isArray(j.praktik)||j.versi!=='v13')throw new Error('Kode Apps Script belum versi v13 (belum bisa memisahkan kelas 5A dan 5B). Tempel ulang apps_script_code.gs lalu Deploy → Manage deployments → New version.');
+  PA=(j.praktik||[]).map((o,i)=>nP(fx(o),i)).sort((a,b)=>b.ts-a.ts);KA=(j.kuis||[]).map((o,i)=>nK(fx(o),i)).sort((a,b)=>b.ts-a.ts);applyKelas();
+  $('status').innerText=`Tersambung • diperbarui ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} • ${KLS}: ${P.length} praktik, ${K.length} kuis`;renderAll();flash(manual)}
+ catch(e){$('status').innerText='Tidak tersambung ke Sheet';const b=$('err');b.innerHTML=`<i class="fa-solid fa-circle-exclamation"></i> ${esc(e.message==='Failed to fetch'?'Tidak bisa terhubung. Periksa internet, URL Apps Script, dan pengaturan deploy (Who has access: Anyone).':e.message)}`;b.classList.remove('hidden');renderAll()}
+ loading=false;$('iRefresh').classList.remove('fa-spin')}
+
+// ---- render ----
+// ---- pemisahan kelas: seluruh tampilan hanya memakai P dan K milik kelas terpilih ----
+let N_SISWA=JML[KLS],ABS=[];
+function applyKelas(){P=PA.filter(r=>r.kelas===KLS);K=KA.filter(r=>r.kelas===KLS);N_SISWA=JML[KLS];ABS=Array.from({length:N_SISWA},(_,i)=>String(i+1));
+ ['5A','5B'].forEach(k=>{const b=$('k'+k);if(!b)return;const on=k===KLS;b.className='btn px-3 py-1.5 rounded-xl border-2 '+(on?'bg-amber-400 text-slate-900 border-amber-300':'bg-indigo-900 text-indigo-100 border-indigo-500')});
+ const o=KLS==='5A'?'5B':'5A';$('kNote').innerText=`Menampilkan ${KNAMA[KLS]} saja. Data ${KNAMA[o]} tidak ikut dihitung.`;
+ document.querySelectorAll('.kNm').forEach(e=>e.innerText=KNAMA[KLS]);document.querySelectorAll('.kN').forEach(e=>e.innerText=N_SISWA);
+ {const st=$('status');if(st&&/• 5[AB]: /.test(st.innerText))st.innerText=st.innerText.replace(/• 5[AB]: \d+ praktik, \d+ kuis/,`• ${KLS}: ${P.length} praktik, ${K.length} kuis`)}
+ if(PA.length||KA.length||document.getElementById('cats'))try{renderAll()}catch(e){}}
+function setKelas(k){KLS=k;try{localStorage.setItem('silat_kelas',k)}catch(e){}applyKelas();flash(false)}
+function renderAll(){try{if(!$('t6').classList.contains('hidden'))renderCmp()}catch(e){}renderStats();renderChart();renderCats();renderPart();renderTable();renderDiag();renderKuis()}
+function renderStats(){const B=bests(),uniq=new Set(P.map(sid)).size;
+ $('sTotal').innerText='2 Sesi';$('sTotalSub').innerText=P.length?`Pertemuan 1-2 • ${P.length} percobaan • ${uniq} siswa`:'Pertemuan 1-2 • belum ada data';
+ $('sAvg').innerText=B.length?(B.reduce((a,r)=>a+r.nilai,0)/B.length).toFixed(1)+' / 100':'-';
+ const per=GER.map(g=>{const x=B.filter(r=>r.gerakan===g);return{g,n:x.length,avg:x.length?x.reduce((a,r)=>a+r.nilai,0)/x.length:null,low:x.filter(r=>r.nilai<66).length}}).filter(p=>p.n);
+ if(per.length){per.sort((a,b)=>a.avg-b.avg);const h=per[0];$('sHard').innerText=h.g;$('sHardSub').innerText=`Rata-rata ${h.avg.toFixed(1)}, ${Math.round(h.low/h.n*100)}% siswa di bawah 66`}else{$('sHard').innerText='-';$('sHardSub').innerText='Belum ada data'}
+ $('sRem').innerText=new Set(B.filter(r=>r.nilai<66).map(sid)).size+' Siswa'}
+function renderChart(){const pert=+$('fPert').value,B=bests(pert),ds=KATS.map(k=>({label:`${k} (${KC[k].rg})`,backgroundColor:KC[k].hex,borderRadius:6,data:GER.map(g=>B.filter(r=>r.gerakan===g&&katOf(r.nilai)===k).length)}));
+ if(chart){chart.data.datasets=ds;chart.update();return}
+ chart=new Chart($('chart').getContext('2d'),{type:'bar',data:{labels:GER,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{weight:'bold',size:11}}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0}}}}})}
+function renderCats(){const B=bests();$('cats').innerHTML=KATS.map(k=>{const n=B.filter(r=>katOf(r.nilai)===k).length,p=B.length?Math.round(n/B.length*100):0;return`<div onclick="openCat('${k}')" class="p-3.5 rounded-2xl border-2 flex items-center justify-between cursor-pointer hover:shadow-md ${KC[k].box}"><div><span class="text-xs font-extrabold uppercase">${k} (${KC[k].rg})</span><span class="text-[11px] block font-bold opacity-80">${TL[k]} • ${n} data</span></div><span class="text-2xl font-extrabold">${p}%</span></div>`}).join('')}
+function openCat(k){const L=bests().filter(r=>katOf(r.nilai)===k).sort((a,b)=>b.nilai-a.nilai);$('mCatT').innerText='Kategori '+k;$('mCatS').innerText=`Nilai ${KC[k].rg} • ${TL[k]}`;
+ $('mCatB').innerHTML=L.length?L.map(r=>`<div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center text-xs font-bold"><div><span class="font-extrabold">${esc(r.nama)} (${esc(r.kelas)} / #${esc(r.absen)})</span><span class="text-[10px] block text-slate-500">${esc(r.gerakan)}</span></div><span class="text-indigo-700 font-extrabold text-sm">${r.nilai}</span></div>`).join(''):'<p class="text-xs text-slate-400 font-bold text-center py-4">Belum ada siswa pada kategori ini.</p>';openM('mCat')}
+function openRemedi(){const L=bests().filter(r=>r.nilai<66),kel=[KLS];$('mCatT').innerText='Siswa Perlu Remedi (nilai di bawah 66)';$('mCatS').innerText='Hanya untuk '+KNAMA[KLS]+', beserta rata-rata nilai kelas';
+ $('mCatB').innerHTML=kel.map(k=>{const all=bests().filter(r=>r.kelas===k),avg=all.length?(all.reduce((a,r)=>a+r.nilai,0)/all.length).toFixed(1):'-',x=L.filter(r=>r.kelas===k).sort((a,b)=>a.nilai-b.nilai);
+  return`<div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2"><div class="flex justify-between border-b border-slate-200 pb-2"><b class="text-xs">KELAS ${esc(k)}</b><span class="text-xs font-extrabold text-indigo-700">Rata-rata: ${avg}</span></div>${x.length?x.map(r=>`<div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-red-100 text-xs"><div><b>${esc(r.nama)} (#${esc(r.absen)})</b><span class="text-[10px] block text-slate-400 font-bold">${esc(r.gerakan)} • ${TL[katOf(r.nilai)]}</span></div><b class="text-red-600">${r.nilai}</b></div>`).join(''):'<p class="text-[11px] text-emerald-600 font-bold p-2 bg-emerald-50 rounded-xl">Tidak ada siswa remedi 🎉</p>'}</div>`}).join('');openM('mCat')}
+
+// ---- keaktifan ----
+const acc=(a,k)=>{const g=new Set(P.filter(p=>p.absen===a&&p.pert===k).map(p=>p.gerakan));return g.size>=2?2:(g.size>0||K.some(q=>q.absen===a&&q.pert===k))?1:0},any=a=>[1,2].some(k=>acc(a,k)>0);
+function nameOf(a){const r=[...P,...K].filter(x=>x.absen===a).sort((x,y)=>y.ts-x.ts)[0];return r?r.nama:''}
+function renderPart(){const bar=(l,n,sub)=>{const p=Math.round(n/N_SISWA*100);return`<div class="space-y-1.5"><div class="flex justify-between text-xs font-extrabold gap-2"><span>${l}</span><span class="text-emerald-700 bg-slate-50 border border-slate-200 px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap">${p}% (${n}/${N_SISWA})</span></div><div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden"><div class="bg-emerald-500 h-full rounded-full" style="width:${p}%"></div></div><p class="text-[10px] font-bold text-slate-500">${sub}</p></div>`};
+ let h=bar('Semua pertemuan (minimal 1 akses)',ABS.filter(any).length,`Belum pernah akses sama sekali: ${ABS.filter(a=>!any(a)).length} siswa`);
+ [1,2].forEach(k=>{const n=ABS.filter(a=>acc(a,k)>0).length;h+=bar('Pertemuan '+k,n,`Selesai 2 gerakan: ${ABS.filter(a=>acc(a,k)===2).length} • Belum akses: ${N_SISWA-n}`)});
+ $('part').innerHTML=h;renderNon()}
+function renderNon(){const f=$('fNon').value,L=ABS.filter(a=>!f?true:f==='all'?!any(a):acc(a,+f)===0);$('nonCnt').innerText=`Tampil ${L.length} dari ${N_SISWA}`;
+ const c=v=>v===2?'<span class="inline-block border rounded-md px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border-emerald-200">✅ Selesai</span>':v===1?'<span class="inline-block border rounded-md px-2 py-0.5 text-[10px] font-extrabold text-amber-800 bg-amber-50 border-amber-200">🔶 Sebagian</span>':'<span class="inline-block border rounded-md px-2 py-0.5 text-[10px] font-extrabold text-slate-600 bg-slate-100 border-slate-300">⬜ Belum</span>';
+ $('non').innerHTML=L.length?`<table class="w-full text-left text-xs"><thead class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] sticky top-0"><tr><th class="p-2.5">Absen</th><th class="p-2.5">Panggilan</th><th class="p-2.5 text-center">P1</th><th class="p-2.5 text-center">P2</th></tr></thead><tbody class="divide-y divide-slate-200 font-semibold bg-white">${L.map(a=>`<tr><td class="p-2.5 font-extrabold">#${a}</td><td class="p-2.5">${esc(nameOf(a))||'<span class="text-slate-400">belum ada data</span>'}</td><td class="p-2.5 text-center">${c(acc(a,1))}</td><td class="p-2.5 text-center">${c(acc(a,2))}</td></tr>`).join('')}</tbody></table>`:'<p class="text-[11px] text-emerald-600 font-bold p-4 text-center">Tidak ada siswa pada kategori ini 🎉</p>'}
+
+// ---- tabel ----
+$('fG').innerHTML='<option value="">Semua Gerakan</option>'+GER.map(g=>`<option>${g}</option>`).join('');
+function renderTable(){const q=$('q').value.toLowerCase().trim(),g=$('fG').value,k=$('fK').value,L=P.filter(r=>(!q||r.nama.toLowerCase().includes(q))&&(!g||r.gerakan===g)&&(!k||katOf(r.nilai)===k));
+ $('tb').innerHTML=L.length?L.map((r,i)=>`<tr class="hover:bg-slate-50"><td class="p-3 text-slate-400 font-extrabold">${i+1}</td><td class="p-3 font-extrabold">${esc(r.nama)}</td><td class="p-3">${esc(r.kelas)} / #${esc(r.absen)}</td><td class="p-3">${esc(r.gerakan)}</td><td class="p-3 text-center">${r.coba||'-'}</td><td class="p-3 text-center font-extrabold text-sm text-indigo-700">${r.nilai}</td><td class="p-3 text-center">${chip(katOf(r.nilai))}</td><td class="p-3 text-slate-600">${TL[katOf(r.nilai)]}</td><td class="p-3 text-[10px] text-slate-500">${wkt(r)}</td><td class="p-3 text-center"><button onclick="detail(${r.i})" class="btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border border-indigo-200">Detail</button></td></tr>`).join(''):`<tr><td colspan="10" class="p-8 text-center text-slate-400 font-bold">${P.length?'Tidak ada data yang cocok.':'Belum ada siswa yang mengerjakan praktik.'}</td></tr>`}
+function parseR(s){return String(s||'').split('|').map(x=>x.trim()).map(x=>{const m=x.match(/^(.*):\s*(\d+)\/(\d+)$/);return m?{l:m[1],g:+m[2],m:+m[3]}:null}).filter(Boolean)}
+function detail(i){const r=P.find(x=>x.i===i);if(!r)return;$('dN').innerText=r.nama;$('dS').innerText=`${r.gerakan} • Percobaan ${r.coba||'-'} • ${r.tgl} ${r.jam}`;
+ $('dB').innerHTML=`<div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 text-center"><span class="text-4xl font-extrabold text-indigo-600">${r.nilai}</span><div class="mt-1">${chip(katOf(r.nilai))}</div><div class="text-[11px] mt-1">Tindak lanjut: ${TL[katOf(r.nilai)]}</div></div>`+parseR(r.rincian).map(c=>{const p=c.m?Math.round(c.g/c.m*100):0;return`<div><div class="flex justify-between"><span>${esc(c.l)}</span><span>${c.g}/${c.m}</span></div><div class="h-2 bg-slate-200 rounded-full"><div class="h-2 rounded-full ${p>=80?'bg-emerald-500':p>=40?'bg-amber-400':'bg-red-500'}" style="width:${p}%"></div></div></div>`}).join('');openM('mDet')}
+function csv(t){const A=t==='praktik'?P:K,H=t==='praktik'?['Tanggal','Jam','Nama','Kelas','Absen','Pertemuan','Gerakan','Percobaan','Nilai','Kategori','Tindak Lanjut','Rincian']:['Tanggal','Jam','Nama','Kelas','Absen','Pertemuan','Percobaan','Benar','Soal','Nilai','Kategori','Rincian'];
+ const row=r=>t==='praktik'?[r.tgl,r.jam,r.nama,r.kelas,r.absen,r.pert,r.gerakan,r.coba,r.nilai,katOf(r.nilai),TL[katOf(r.nilai)],r.rincian]:[r.tgl,r.jam,r.nama,r.kelas,r.absen,r.pert,r.coba,r.benar,r.soal,r.nilai,katOf(r.nilai),r.rincian];
+ if(!A.length){alert('Belum ada data untuk diunduh.');return}
+ const txt=[H,...A.map(row)].map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv'}));a.download=`silat-edu-${t}-${KLS}.csv`;a.click()}
+
+// ---- perbandingan kelas ----
+let chartCmp=null;
+function bestsOf(arr,pert){const m=new Map();arr.forEach(r=>{if(pert&&r.pert!==pert)return;const k=sid(r)+'|'+r.gerakan,c=m.get(k);if(!c||r.nilai>c.nilai)m.set(k,r)});return[...m.values()]}
+function statKelas(k){const p=PA.filter(r=>r.kelas===k),q=KA.filter(r=>r.kelas===k),B=bestsOf(p),n=JML[k],akses=new Set([...p,...q].map(sid)).size,
+ avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,pct=(a,f)=>a.length?Math.round(a.filter(f).length/a.length*100):null;
+ const perG=GER.map(g=>avg(B.filter(r=>r.gerakan===g).map(r=>r.nilai))),
+  kz=[1,2].map(pt=>{const m=new Map();q.filter(r=>r.pert===pt).forEach(r=>{const x=sid(r);if(!m.has(x)||r.nilai>m.get(x))m.set(x,r.nilai)});return avg([...m.values()])}),
+  cobaG=GER.map(g=>avg(p.filter(r=>r.gerakan===g&&r.coba).map(r=>r.coba)));
+ return{k,n,akses,pAkses:Math.round(akses/n*100),nB:B.length,avgP:avg(B.map(r=>r.nilai)),tuntas:pct(B,r=>r.nilai>=66),sb:pct(B,r=>r.nilai>=86),rem:new Set(B.filter(r=>r.nilai<66).map(sid)).size,perG,kz,
+  coba:avg(p.map(r=>r.coba).filter(Boolean))}}
+const f1=v=>v===null||v===undefined?'-':(Math.round(v*10)/10).toFixed(1);
+function renderCmp(){const A=statKelas('5A'),B=statKelas('5B');
+ const row=(l,a,b)=>`<tr><td class="p-2 font-bold text-slate-600">${l}</td><td class="p-2 text-center font-extrabold text-indigo-700">${a}</td><td class="p-2 text-center font-extrabold text-teal-700">${b}</td></tr>`;
+ $('cmpTab').innerHTML=`<table class="w-full text-xs"><thead class="bg-slate-100 text-[10px] uppercase font-extrabold text-slate-700"><tr><th class="p-2 text-left">Indikator</th><th class="p-2">Kelas 5A</th><th class="p-2">Kelas 5B</th></tr></thead><tbody class="divide-y divide-slate-200 bg-white">`+
+  row('Siswa sudah akses',`${A.akses}/${A.n} (${A.pAkses}%)`,`${B.akses}/${B.n} (${B.pAkses}%)`)+row('Rata-rata nilai praktik',f1(A.avgP),f1(B.avgP))+row('Siswa tuntas (≥66)',A.tuntas===null?'-':A.tuntas+'%',B.tuntas===null?'-':B.tuntas+'%')+row('Kategori Sangat Baik',A.sb===null?'-':A.sb+'%',B.sb===null?'-':B.sb+'%')+row('Siswa perlu remedi',A.rem,B.rem)+row('Rata-rata percobaan per gerakan',f1(A.coba),f1(B.coba))+row('Kuis Pertemuan 1 (rata-rata terbaik)',f1(A.kz[0]),f1(B.kz[0]))+row('Kuis Pertemuan 2 (rata-rata terbaik)',f1(A.kz[1]),f1(B.kz[1]))+GER.map((g,i)=>row(g,f1(A.perG[i]),f1(B.perG[i]))).join('')+'</tbody></table>';
+ const ds=[{label:'Kelas 5A',backgroundColor:'#4f46e5',borderRadius:6,data:A.perG.map(v=>v===null?0:Math.round(v*10)/10)},{label:'Kelas 5B',backgroundColor:'#0d9488',borderRadius:6,data:B.perG.map(v=>v===null?0:Math.round(v*10)/10)}];
+ if(chartCmp){chartCmp.data.datasets=ds;chartCmp.update()}else if(typeof Chart!=='undefined')chartCmp=new Chart($('chartCmp').getContext('2d'),{type:'bar',data:{labels:GER,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{weight:'bold',size:11}}}},scales:{y:{beginAtZero:true,max:100,title:{display:true,text:'Nilai (0–100)'}},x:{grid:{display:false}}}}});
+ // kesimpulan otomatis
+ const L=[];const have=A.nB&&B.nB;
+ if(!A.nB&&!B.nB){$('cmpConc').innerHTML='<p class="text-xs font-bold text-slate-500">Belum ada data praktik di kedua kelas. Kesimpulan muncul setelah siswa mengerjakan.</p>';return}
+ if(!have){const o=A.nB?'Kelas 5A':'Kelas 5B';$('cmpConc').innerHTML=`<p class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Baru ${o} yang memiliki data praktik. Perbandingan dibuat setelah kedua kelas mengerjakan.</p>`;return}
+ const d=A.avgP-B.avgP,ad=Math.abs(d),hi=d>0?'Kelas 5A':'Kelas 5B',lo=d>0?'Kelas 5B':'Kelas 5A';
+ L.push(['📊','Capaian umum',ad<3?`Rata-rata nilai praktik kedua kelas setara (5A ${f1(A.avgP)} dan 5B ${f1(B.avgP)}, selisih ${f1(ad)} poin).`:`${hi} unggul ${f1(ad)} poin (${f1(Math.max(A.avgP,B.avgP))} berbanding ${f1(Math.min(A.avgP,B.avgP))}). ${ad>=10?'Selisih ini cukup besar dan layak ditelusuri penyebabnya.':'Selisih ini tergolong kecil sampai sedang.'}`]);
+ L.push(['✅','Ketuntasan',`Siswa tuntas: 5A ${A.tuntas}% dan 5B ${B.tuntas}%. Siswa perlu remedi: 5A ${A.rem} orang dan 5B ${B.rem} orang.`]);
+ const gaps=GER.map((g,i)=>({g,a:A.perG[i],b:B.perG[i]})).filter(x=>x.a!==null&&x.b!==null).map(x=>({...x,d:x.a-x.b})).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+ if(gaps.length&&Math.abs(gaps[0].d)>=5)L.push(['🎯','Gerakan dengan selisih terbesar',`${gaps[0].g}: ${gaps[0].d>0?'5A':'5B'} lebih tinggi ${f1(Math.abs(gaps[0].d))} poin. Perhatikan cara demonstrasi dan waktu latihan pada gerakan ini di kelas yang lebih rendah.`]);
+ const wk=GER.map((g,i)=>({g,m:((A.perG[i]??0)+(B.perG[i]??0))/((A.perG[i]!==null)+(B.perG[i]!==null)||1)})).sort((x,y)=>x.m-y.m)[0];
+ if(wk)L.push(['⚠️','Gerakan tersulit di kedua kelas',`${wk.g} (rata-rata gabungan ${f1(wk.m)}). Gerakan ini perlu porsi latihan lebih banyak di kedua kelas.`]);
+ if(A.coba!==null&&B.coba!==null&&Math.abs(A.coba-B.coba)>=.5)L.push(['🔁','Jumlah percobaan',`Siswa ${A.coba>B.coba?'5A':'5B'} rata-rata mencoba lebih banyak (${f1(Math.max(A.coba,B.coba))} berbanding ${f1(Math.min(A.coba,B.coba))} kali per gerakan). Ini bisa berarti lebih gigih mengulang atau lebih banyak yang belum tepat di percobaan awal.`]);
+ if(A.kz[0]!==null&&B.kz[0]!==null||A.kz[1]!==null&&B.kz[1]!==null){const kA=avgN([A.kz[0],A.kz[1]]),kB=avgN([B.kz[0],B.kz[1]]);if(kA!==null&&kB!==null)L.push(['📝','Pemahaman konsep (kuis)',Math.abs(kA-kB)<3?`Nilai kuis kedua kelas setara (5A ${f1(kA)}, 5B ${f1(kB)}).`:`Nilai kuis ${kA>kB?'5A':'5B'} lebih tinggi (${f1(Math.max(kA,kB))} berbanding ${f1(Math.min(kA,kB))}).`])}
+ if(Math.abs(A.pAkses-B.pAkses)>=15)L.push(['👥','Keikutsertaan',`Siswa yang sudah mengakses: 5A ${A.pAkses}% dan 5B ${B.pAkses}%. Bandingkan nilai dengan hati-hati bila keikutsertaan berbeda jauh.`]);
+ L.push(['💡','Catatan',`Jumlah siswa kedua kelas bisa berbeda, jadi lihat persentase, bukan hanya jumlah orang. Ambil data beberapa kali pembelajaran supaya kesimpulannya makin kuat.`]);
+ $('cmpConc').innerHTML=L.map(x=>`<div class="flex gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700"><span class="text-lg">${x[0]}</span><span><b class="text-slate-900">${x[1]}.</b> ${x[2]}</span></div>`).join('')}
+const avgN=a=>{const v=a.filter(x=>x!==null&&x!==undefined);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+// ---- diagnostik ----
+const COACH={
+ "Kaki tendang setinggi pinggang":{why:"Pinggul belum didorong ke depan dan paha kurang kuat mengangkat, sehingga kaki berhenti di bawah pinggang.",cue:"\"Lutut naik dulu, lalu hentakkan telapak ke depan.\"",drill:"Angkat lutut tinggi sambil berpegangan dinding, 10 kali per kaki, 2 set. Lanjutkan dengan tendangan ke bantalan setinggi pinggang."},
+ "Kaki tendang lurus":{why:"Lutut dilepas terlalu cepat atau kaki ditarik sebelum lurus, jadi tendangan berhenti setengah jalan.",cue:"\"Luruskan lutut, ujung telapak ke sasaran.\"",drill:"Tendangan lambat tiga hitungan: angkat, luruskan, tahan dua detik, tarik. 8 kali per kaki."},
+ "Kaki tumpuan kokoh":{why:"Kaki tumpuan ikut menekuk karena badan kehilangan keseimbangan saat satu kaki terangkat.",cue:"\"Kaki tumpuan seperti tiang.\"",drill:"Berdiri satu kaki 15 detik per sisi di dekat dinding, lalu tambahkan ayunan kaki bebas."},
+ "Badan tegak":{why:"Badan condong ke depan atau samping untuk mengejar keseimbangan atau jangkauan.",cue:"\"Dada tegak, pandang ke depan.\"",drill:"Latihan di depan cermin atau berpasangan: teman mengamati dari samping dan memberi aba-aba \"tegak\"."},
+ "Lengan pukul lurus":{why:"Siku masih menekuk saat kepalan mencapai sasaran, tenaga dari bahu tidak sampai ke ujung kepalan.",cue:"\"Dorong sampai siku lurus, lalu tarik.\"",drill:"Pukulan lurus ke udara perlahan di depan cermin, 10 kali per tangan, dengan jeda satu detik di titik lurus."},
+ "Pukulan setinggi dada":{why:"Kepalan terlalu rendah atau terlalu tinggi karena bahu naik atau badan membungkuk.",cue:"\"Kepalan sejajar dada.\"",drill:"Tempel sasaran kertas setinggi dada di dinding. Pukul pelan sampai kepalan berhenti tepat di depan kertas."},
+ "Tangan lain di pinggang":{why:"Tangan satunya ikut terayun sehingga pinggang tidak terlepas dan penjagaan terbuka.",cue:"\"Tangan satunya tetap di pinggang.\"",drill:"Pukulan bergantian kanan dan kiri 10 kali dengan tangan pasangan diletakkan di pinggang sebagai pengingat."},
+ "Kaki kokoh (lutut ditekuk)":{why:"Lutut terlalu lurus (badan kaku) atau terlalu rendah (cepat lelah), sehingga tenaga pukulan tidak tersalur dari kaki.",cue:"\"Tekuk lutut, badan stabil.\"",drill:"Tahan sikap kuda-kuda 10 detik tiga kali, lalu langsung pukulan lurus tanpa mengubah kedudukan kaki."},
+ "Lengan di atas dahi":{why:"Lengan berhenti di depan wajah, belum naik melewati dahi, sehingga kepala belum terlindungi.",cue:"\"Naik dari bawah, berhenti di atas dahi.\"",drill:"Tangkisan atas pelan di depan cermin sampai pergelangan melewati dahi, 8 kali per tangan. Pasangan menunjuk batas dahi."},
+ "Kepalan sejajar dengan siku":{why:"Lengan bawah miring sehingga tenaga tangkisan tidak ditahan rata oleh lengan.",cue:"\"Kepalan sejajar siku.\"",drill:"Tahan tangkisan lima detik sambil pasangan memeriksa dari samping bahwa lengan bawah mendatar."},
+ "Siku menekuk menahan":{why:"Siku terlalu terbuka atau terlalu rapat sehingga lengan lemah menahan serangan.",cue:"\"Siku siku-siku, lengan kokoh.\"",drill:"Bentuk sudut siku-siku dengan bantuan penggaris atau sudut meja, lalu ulangi dengan mata terbuka di depan cermin."},
+ "Lengan kiri menyilang di depan dada":{why:"Lengan satunya jatuh ke samping sehingga dada tidak terlindungi.",cue:"\"Satu lengan menangkis, satu lengan menjaga dada.\"",drill:"Latih dua gerakan sekaligus: tangkis dengan kanan, jaga dada dengan kiri, 8 kali lalu ganti sisi."},
+ "Kuda-kuda depan (lutut depan ditekuk)":{why:"Langkah kaki terlalu pendek atau lutut depan belum diturunkan sehingga dasar tangkisan lemah.",cue:"\"Langkah, turunkan, tangkis.\"",drill:"Langkah maju dan tahan kuda-kuda depan 10 detik, tiga kali per kaki, sebelum digabung dengan tangkisan."},
+ "Badan condong ke samping":{why:"Badan masih tegak sehingga kepala belum keluar dari garis serangan.",cue:"\"Kepala keluar dari garis, bahu mengikuti.\"",drill:"Kapur garis di lantai. Siswa memiringkan badan sampai kepala melewati garis, 8 kali per sisi."},
+ "Lutut tumpuan ditekuk":{why:"Lutut tumpuan kaku sehingga badan mudah goyah ketika condong.",cue:"\"Tekuk lutut tumpuan, badan condong.\"",drill:"Sikap kuda-kuda tengah 10 detik lalu geser berat badan ke satu sisi, 8 kali per sisi."},
+ "Kaki satunya lurus":{why:"Kaki yang bebas ikut menekuk sehingga badan tidak dapat bergeser jauh.",cue:"\"Kaki satunya lurus sebagai penyeimbang.\"",drill:"Geser berat badan ke satu sisi sambil meluruskan kaki lainnya, tahan 3 detik, 8 kali per sisi."},
+ "Kaki dibuka lebar":{why:"Jarak kaki terlalu sempit sehingga badan sulit bergeser dengan stabil.",cue:"\"Buka kaki lebih lebar dari bahu.\"",drill:"Tandai posisi kaki dengan dua garis kapur selebar satu setengah kali bahu."},
+ "Perpindahan: angkat kaki lalu tarik kembali":{why:"Siswa menahan sikap tanpa melakukan urutan gerak, atau kaki tidak ditarik kembali sehingga keseimbangan terganggu.",cue:"\"Siap, angkat, luruskan, tarik.\"",drill:"Latihan empat hitungan dengan aba-aba guru: 1 siap, 2 angkat, 3 luruskan, 4 tarik dan berdiri tegak."},
+ "Perpindahan: tarik tangan lalu dorong lurus":{why:"Kepalan langsung diluruskan tanpa fase tarik di pinggang, atau pose hanya ditahan.",cue:"\"Tarik ke pinggang, lalu dorong.\"",drill:"Latihan dua hitungan: 1 kepalan di pinggang, 2 dorong lurus dan tahan, bergantian kiri dan kanan."},
+ "Perpindahan: lengan naik dari bawah ke atas":{why:"Lengan sudah berada di atas sejak awal, atau naik tanpa langkah kaki sehingga urutan gerak tidak terlihat.",cue:"\"Siap, langkah, naik, tahan.\"",drill:"Latihan tiga hitungan: 1 siap, 2 langkah kaki, 3 lengan naik dan tahan dua detik."},
+ "Perpindahan: miring menghindar lalu tegak lagi":{why:"Badan miring tanpa kembali tegak, atau tidak terlihat gerak miring yang jelas dari sikap siap.",cue:"\"Tegak, miring, kembali tegak.\"",drill:"Latihan tiga hitungan dengan aba-aba: 1 tegak, 2 miring menghindar, 3 kembali tegak, ganti sisi."}};
+const COACH_DEF={why:"Bagian ini belum konsisten dilakukan siswa.",cue:"\"Perhatikan bagian ini pelan-pelan.\"",drill:"Peragaan guru, latihan pelan berpasangan, lalu coba lagi dengan umpan balik teman."};
+function renderDiag(){const out=GER.map(g=>{const R=P.filter(r=>r.gerakan===g);if(!R.length)return null;const err=Math.round(R.filter(r=>r.nilai<66).length/R.length*100),C={};
+  R.forEach(r=>parseR(r.rincian).forEach(c=>{(C[c.l]=C[c.l]||{g:0,m:0,bad:0,n:0});C[c.l].g+=c.g;C[c.l].m+=c.m;C[c.l].n++;if(c.m&&c.g/c.m<.8)C[c.l].bad++}));
+  const W=Object.entries(C).map(([l,v])=>({l,avg:v.m?Math.round(v.g/v.m*100):0,bad:Math.round(v.bad/v.n*100),n:v.n})).filter(w=>w.bad>0).sort((a,b)=>b.bad-a.bad).slice(0,3),pr=err>=40?['Prioritas Remedi Tinggi','bg-red-100 text-red-800 border-red-400']:err>=20?['Prioritas Remedi Sedang','bg-yellow-100 text-yellow-900 border-yellow-500']:['Prioritas Rendah','bg-emerald-100 text-emerald-900 border-emerald-400'];
+  const Bg=bestsOf(P).filter(r=>r.gerakan===g),sb=Bg.filter(r=>r.nilai>=86).length,rm=Bg.filter(r=>r.nilai<66).length;
+  return{g,err,n:R.length,W,pr,sb,rm,tot:Bg.length}}).filter(Boolean).sort((a,b)=>b.err-a.err);
+ if(!out.length){$('diagTop').innerHTML='';$('diag').innerHTML='<p class="md:col-span-2 text-center text-xs text-slate-400 font-bold py-8">Belum ada data praktik untuk dianalisis.</p>';return}
+ const top=out[0],allW={};out.forEach(d=>d.W.forEach(w=>{allW[w.l]=(allW[w.l]||0)+w.bad}));const wl=Object.entries(allW).sort((a,b)=>b[1]-a[1])[0];
+ $('diagTop').innerHTML=`<div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 text-xs font-semibold text-indigo-950 space-y-1.5"><div class="font-extrabold uppercase text-[10px] text-indigo-700"><i class="fa-solid fa-clipboard-user"></i> Catatan pelatih untuk ${KNAMA[KLS]}</div>
+  <p><b>Prioritas pertemuan berikutnya:</b> ${top.g}. ${top.err}% percobaan masih di bawah 66, dengan ${top.rm} dari ${top.tot} siswa yang belum tuntas.</p>
+  ${wl?`<p><b>Kesalahan yang paling sering:</b> ${esc(wl[0].replace(/^Perpindahan: /,'Urutan gerak, yaitu '))}. Jadikan ini fokus demonstrasi guru sebelum siswa praktik lagi.</p>`:''}
+  <p><b>Saran pengelompokan:</b> minta siswa yang sudah Sangat Baik menjadi pengamat berpasangan, sementara guru membimbing siswa yang belum tuntas secara berkelompok kecil. Berikan umpan balik satu hal per siswa agar tidak membingungkan.</p></div>`;
+ $('diag').innerHTML=out.map((d,i)=>`<div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-3"><div class="flex justify-between items-center border-b border-slate-200 pb-2 gap-2"><span class="font-extrabold text-xs">${i+1}. ${d.g}<br><span class="text-[10px] text-slate-500 font-bold">${d.err}% dari ${d.n} percobaan di bawah 66 • Sangat Baik ${d.sb} siswa • perlu remedi ${d.rm} siswa</span></span><span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${d.pr[1]}">${d.pr[0]}</span></div>
+  ${d.W.length?d.W.map(w=>{const c=COACH[w.l]||COACH_DEF;return`<div class="rounded-xl border p-3 space-y-1.5 text-xs font-semibold text-slate-700 ${w.bad>=40?'bg-red-50 border-red-300':'bg-yellow-50 border-yellow-300'}"><div class="font-extrabold">${w.bad>=40?'❌':'⚠️'} ${esc(w.l)} <span class="font-bold text-slate-500">• ${w.bad}% percobaan kurang tepat, rata-rata ${w.avg}% dari poin</span></div><p><b>Yang sering terjadi:</b> ${c.why}</p><p><b>Aba-aba untuk siswa:</b> ${c.cue}</p><p><b>Latihan korektif:</b> ${c.drill}</p></div>`}).join(''):'<div class="bg-emerald-50 p-3 rounded-xl border border-emerald-300 text-xs font-bold text-emerald-900">✅ Tidak ada bagian yang sering salah. Beri tantangan pengayaan: gerakan lebih tenang dan rapi, atau urutan dua gerakan.</div>'}
+  <div class="bg-white p-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 space-y-1"><div class="font-extrabold uppercase text-[10px] text-slate-500"><i class="fa-solid fa-chalkboard-user"></i> Rencana tindak lanjut guru</div><p class="leading-relaxed">${INT[d.g]}</p></div></div>`).join('')}
+
+// ---- kuis ----
+function hitungKuis(p){const x=K.filter(r=>r.pert===p),m=new Map();
+ x.forEach(r=>{const k=sid(r),c=m.get(k);if(!c)m.set(k,{n:r.nilai,nama:r.nama,absen:r.absen,c:1,ts:r.ts});else{c.c++;if(r.nilai>c.n)c.n=r.nilai;if(r.ts>c.ts){c.nama=r.nama;c.ts=r.ts}}});
+ const L=[...m.values()].sort((a,b)=>(+a.absen||999)-(+b.absen||999)),tot=L.reduce((t,r)=>t+r.n,0),av=L.length?Math.round(tot/L.length):null;
+ $('mCatT').innerText='Cara menghitung rata-rata Kuis Pertemuan '+p;$('mCatS').innerText='Memakai nilai terbaik tiap siswa (per nomor absen)';
+ $('mCatB').innerHTML=L.length?`<div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 text-xs font-bold text-indigo-900 space-y-1"><p><b>Langkah 1.</b> Setiap siswa diambil nilai kuis <b>terbaiknya</b> pada pertemuan ini.</p><p><b>Langkah 2.</b> Semua nilai terbaik dijumlahkan.</p><p><b>Langkah 3.</b> Jumlahnya dibagi banyaknya siswa, lalu dibulatkan.</p></div>
+ <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-left text-xs"><thead class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px]"><tr><th class="p-2.5">Absen</th><th class="p-2.5">Panggilan</th><th class="p-2.5 text-center">Pengerjaan</th><th class="p-2.5 text-center">Nilai terbaik</th></tr></thead><tbody class="divide-y divide-slate-200 font-semibold bg-white">${L.map(r=>`<tr><td class="p-2.5 font-extrabold">#${esc(r.absen)}</td><td class="p-2.5">${esc(r.nama)}</td><td class="p-2.5 text-center">${r.c}x</td><td class="p-2.5 text-center font-extrabold text-indigo-700">${r.n}</td></tr>`).join('')}</tbody></table></div>
+ <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 text-xs font-extrabold text-emerald-900 break-words">(${L.map(r=>r.n).join(' + ')}) ÷ ${L.length} = ${(tot/L.length).toFixed(1)}, dibulatkan menjadi <span class="text-base">${av}</span></div>
+ <p class="text-[11px] font-bold text-slate-500">Nilai satu pengerjaan = jumlah benar ÷ jumlah soal × 100. Siswa yang mengulang kuis tidak menambah jumlah siswa. Hanya nilai terbaiknya yang dipakai.</p>`:'<p class="text-xs text-slate-400 font-bold text-center py-4">Belum ada siswa yang mengerjakan kuis pada pertemuan ini.</p>';openM('mCat')}
+function renderKuis(){const s=[1,2].map(p=>{const x=K.filter(r=>r.pert===p),m=new Map();x.forEach(r=>{const k=sid(r),c=m.get(k);if(c===undefined||r.nilai>c)m.set(k,r.nilai)});const bv=[...m.values()],a=bv.length?Math.round(bv.reduce((t,n)=>t+n,0)/bv.length):null;return`<button type="button" onclick="hitungKuis(${p})" class="card p-4 text-left w-full hover:border-indigo-400 hover:shadow-md"><span class="text-[11px] font-extrabold text-slate-400 uppercase block">Kuis Pertemuan ${p}</span><span class="text-xl font-extrabold">${a===null?'-':a+' / 100'}</span><span class="text-[10px] font-bold text-slate-500 block">rata-rata nilai terbaik • ${m.size} siswa (${x.length} pengerjaan)</span><span class="text-[10px] font-extrabold text-indigo-600 block mt-1"><i class="fa-solid fa-circle-info"></i> Klik untuk lihat cara menghitung</span></button>`}).join('');$('kSum').innerHTML=s;
+ $('kb').innerHTML=K.length?K.map((r,i)=>`<tr class="hover:bg-slate-50"><td class="p-3 text-slate-400 font-extrabold">${i+1}</td><td class="p-3 font-extrabold">${esc(r.nama)}</td><td class="p-3">${esc(r.kelas)} / #${esc(r.absen)}</td><td class="p-3">Pertemuan ${r.pert}</td><td class="p-3 text-center">${r.coba||'-'}</td><td class="p-3 text-center">${r.benar}/${r.soal}</td><td class="p-3 text-center font-extrabold text-indigo-700">${r.nilai}</td><td class="p-3 text-center">${chip(katOf(r.nilai))}</td><td class="p-3 text-[10px] text-slate-500">${wkt(r)}</td></tr>`).join(''):'<tr><td colspan="9" class="p-8 text-center text-slate-400 font-bold">Belum ada siswa yang mengerjakan kuis.</td></tr>'}
+
+// ---- tutorial interaktif (prinsip Mayer: segmenting, signaling, spatial contiguity, pre-training, modality opsional) ----
+const TOUR=[
+ {t:'Pilih kelas',tx:'Portal memisahkan data Kelas 5A dan Kelas 5B. Tombol yang menyala menunjukkan kelas yang sedang ditampilkan. Semua angka, grafik, dan tabel hanya milik kelas itu, jadi tidak tercampur.',el:()=>$('klsRow'),tab:1,tr:'Tekan Kelas 5B lalu kembali ke 5A, dan lihat angkanya berubah.'},
+ {t:'Peta portal',tx:'Portal ini punya lima tab. Setiap tab menjawab satu pertanyaan guru. Kita lihat satu per satu.',el:()=>$('tabs'),tab:1,tr:'Anda bisa mengeklik tab mana pun setelah tutorial selesai.'},
+ {t:'Muat Ulang',tx:'Tekan tombol ini untuk mengambil data terbaru dari Google Sheet. Tulisan status di sebelah kiri menunjukkan portal tersambung. Portal juga memperbarui diri tiap satu menit.',el:()=>$('bRefresh'),tab:1},
+ {t:'Empat kartu ringkasan',tx:'Kartu ini memberi gambaran kelas: total sesi, rata-rata nilai, gerakan paling sulit, dan siswa yang perlu remedi.',el:()=>$('cards'),tab:1,tr:'Klik kartu merah untuk melihat nama siswa yang perlu remedi.'},
+ {t:'Grafik capaian',tx:'Batang menunjukkan jumlah siswa pada tiap kategori KKTP untuk setiap gerakan. Pilihan di pojok kanan atas membatasi grafik ke satu pertemuan.',el:()=>$('chart').closest('.card'),tab:1},
+ {t:'Ringkasan ketuntasan',tx:'Empat kategori KKTP beserta persentasenya. Sangat Baik berarti pengayaan, Perlu Bimbingan berarti remedial seluruh bagian.',el:()=>$('cats').closest('.card'),tab:1,tr:'Klik satu kategori untuk melihat daftar nama siswanya.'},
+ {t:'Keaktifan kelas',tx:'Batang hijau menunjukkan berapa persen siswa kelas yang dipilih yang sudah mengakses, untuk semua pertemuan dan untuk tiap pertemuan.',el:()=>$('part').closest('.card'),tab:2},
+ {t:'Siswa yang belum akses',tx:'Tabel ini memakai nomor absen kelas yang dipilih. Selesai berarti dua gerakan sudah dipraktikkan. Sebagian berarti baru satu gerakan atau baru kuis.',el:()=>$('non').closest('.card'),tab:2,tr:'Pilih "Belum akses Pertemuan 2" pada filter untuk melihat siapa yang belum mengerjakan.'},
+ {t:'Database praktik',tx:'Semua percobaan siswa ada di sini. Cari nama panggilan, saring gerakan atau kategori, lalu tekan Detail untuk melihat rincian poin. Tombol CSV mengunduh data.',el:()=>$('t3'),tab:3},
+ {t:'Diagnostik',tx:'Portal menghitung bagian gerakan yang paling sering kurang tepat, lalu memberi saran latihan yang bisa langsung dilakukan guru di lapangan.',el:()=>$('t4'),tab:4},
+ {t:'Hasil kuis',tx:'Kartu menunjukkan rata-rata nilai terbaik tiap siswa per pertemuan. Nilai kuis dicatat terpisah dari nilai praktik, dan tabel di bawahnya memuat setiap pengerjaan.',el:()=>$('t5'),tab:5,tr:'Klik salah satu kartu untuk melihat cara menghitung rata-ratanya.'},
+ {t:'Perbandingan kelas',tx:'Tab ini menaruh Kelas 5A dan Kelas 5B berdampingan, lengkap dengan grafik dan kesimpulan otomatis tentang capaian, ketuntasan, gerakan tersulit, dan kuis.',el:()=>$('t6'),tab:6},
+ {t:'Selesai',tx:'Itu semua. Tutorial bisa diulang kapan saja lewat tombol Tutorial. Panduan lengkap ada di modul tutorial.',el:()=>$('bTour'),tab:1}];
+let ti=0,tOn=false,tv=localStorage.getItem('silat_tour_voice')==='1',tAU=null,tVid=0,tTm=null,tRaf=0;
+function tStop(){clearTimeout(tTm);tVid++;if(tAU){try{tAU.onended=tAU.onerror=null;tAU.pause();tAU.removeAttribute('src');tAU.load()}catch(e){}}if('speechSynthesis' in window)speechSynthesis.cancel()}
+function tSay(text){tStop();if(!tv)return;const my=tVid;tTm=setTimeout(()=>{if(my!==tVid)return;tAU=tAU||new Audio();const ch=(text.match(/[^.!?]+[.!?]*/g)||[text]).map(x=>x.trim()).filter(Boolean);let i=0;
+ const fb=()=>{if(my!==tVid||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ch.slice(i).join(' '));u.lang='id-ID';speechSynthesis.speak(u)};
+ const nx=()=>{if(my!==tVid||i>=ch.length)return;tAU.onended=()=>{i++;nx()};tAU.onerror=fb;tAU.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=id&q='+encodeURIComponent(ch[i]);tAU.play().catch(fb)};nx()},200)}
+function tourVoice(){tv=!tv;localStorage.setItem('silat_tour_voice',tv?'1':'0');$('tourSnd').innerHTML='<i class="fa-solid '+(tv?'fa-volume-high':'fa-volume-xmark')+'"></i>';if(tOn){const s=TOUR[ti];tSay(s.t+'. '+s.tx+(s.tr?' '+s.tr:''))}else tStop()}
+function tourStart(){ti=0;tOn=true;$('tourBack').style.display='block';$('tourHl').style.display='block';$('tourBox').style.display='block';$('bTour').classList.remove('pulse-ring');
+ $('tourSnd').innerHTML='<i class="fa-solid '+(tv?'fa-volume-high':'fa-volume-xmark')+'"></i>';window.addEventListener('keydown',tKey);window.addEventListener('resize',tSched);window.addEventListener('scroll',tSched,{passive:true});tShow()}
+function tourEnd(done){tOn=false;tStop();['tourBack','tourHl','tourBox'].forEach(i=>$(i).style.display='none');window.removeEventListener('keydown',tKey);window.removeEventListener('resize',tSched);window.removeEventListener('scroll',tSched);
+ try{localStorage.setItem('silat_tour','1')}catch(e){}$('bTour').classList.remove('pulse-ring');tab(1);window.scrollTo({top:0,behavior:'smooth'})}
+function tourGo(d){ti+=d;if(ti<0)ti=0;if(ti>=TOUR.length){tourEnd(true);return}tShow()}
+function tKey(e){if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();tourGo(1)}else if(e.key==='ArrowLeft')tourGo(-1)}
+function tSched(){if(!tOn)return;cancelAnimationFrame(tRaf);tRaf=requestAnimationFrame(tPlace)}
+function tShow(){const s=TOUR[ti];if(s.tab)tab(s.tab);
+ $('tourStep').innerText='Langkah '+(ti+1)+' dari '+TOUR.length;$('tourT').innerText=s.t;$('tourTx').innerText=s.tx;const tr=$('tourTry');tr.innerText=s.tr?'Coba: '+s.tr:'';tr.classList.toggle('hidden',!s.tr);
+ $('tourDots').innerHTML=TOUR.map((_,i)=>`<span class="w-1.5 h-1.5 rounded-full ${i===ti?'bg-indigo-600':'bg-slate-300'}"></span>`).join('');
+ $('tourPrev').style.visibility=ti===0?'hidden':'visible';$('tourNext').innerText=ti===TOUR.length-1?'Selesai':'Berikutnya';
+ const el=s.el();if(el){const r=el.getBoundingClientRect();if(el.closest('header'))window.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:Math.max(0,r.top+window.scrollY-130),behavior:'smooth'})}
+ tPlace();setTimeout(tPlace,450);tSay(s.t+'. '+s.tx+(s.tr?' '+s.tr:''))}
+function tPlace(){if(!tOn)return;const s=TOUR[ti],el=s.el();if(!el)return;const r=el.getBoundingClientRect(),pad=6,hl=$('tourHl'),bx=$('tourBox'),ar=$('tourArr');
+ hl.style.left=(r.left-pad)+'px';hl.style.top=(r.top-pad)+'px';hl.style.width=(r.width+2*pad)+'px';hl.style.height=(r.height+2*pad)+'px';
+ const vw=window.innerWidth,vh=window.innerHeight,bw=Math.min(340,vw-24);bx.style.width=bw+'px';const bh=bx.offsetHeight||190;
+ const below=vh-(r.bottom+pad)-14,above=r.top-pad-14;let top,side='';
+ if(below>=bh+10){top=r.bottom+pad+14;side='top'}else if(above>=bh+10){top=r.top-pad-14-bh;side='bottom'}else{top=Math.max(12,vh-bh-12)}
+ const left=Math.min(Math.max(r.left+r.width/2-bw/2,12),vw-bw-12);bx.style.left=left+'px';bx.style.top=top+'px';
+ if(side){ar.style.display='block';const ax=Math.min(Math.max(r.left+r.width/2-left-8,18),bw-34);ar.style.left=ax+'px';
+  if(side==='top'){ar.style.top='-10px';ar.style.bottom='auto';ar.style.borderRight='none';ar.style.borderBottom='none';ar.style.borderLeft='3px solid #4f46e5';ar.style.borderTop='3px solid #4f46e5'}
+  else{ar.style.bottom='-10px';ar.style.top='auto';ar.style.borderLeft='none';ar.style.borderTop='none';ar.style.borderRight='3px solid #4f46e5';ar.style.borderBottom='3px solid #4f46e5'}}
+ else ar.style.display='none'}
+$('lSheet').href=SHEET_LINK;if(localStorage.getItem('silat_tour'))$('bTour').classList.remove('pulse-ring');applyKelas();tab(1);load();setInterval(()=>{if(!document.hidden)load()},60000);
+</script></body></html>
